@@ -174,7 +174,7 @@ local function entity_physics(pos, radius, drops)
 			local moveoff = vector.multiply(dir, 2 / dist * radius)
 			obj:add_velocity(moveoff)
 
-			obj:set_hp(obj:get_hp() - damage)
+			obj:set_hp(obj:get_hp() - damage, {type = "set_hp", cause = "tnt:explosion"})
 		else
 			local luaobj = obj:get_luaentity()
 
