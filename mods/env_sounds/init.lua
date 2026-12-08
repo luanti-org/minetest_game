@@ -1,7 +1,6 @@
 -- Parameters
 
--- Node search radius around player
-local radius = 8
+local radius = 8 -- Node search radius around player
 
 local allsounds = {
 	["env_sounds_water"] = {
@@ -21,11 +20,9 @@ local allsounds = {
 	},
 }
 
-if minetest.settings:get_bool("river_source_sounds") then
-	table.insert(allsounds["env_sounds_water"].trigger,
-		"default:river_water_source")
+if core.settings:get_bool("river_source_sounds") then
+	table.insert(allsounds["env_sounds_water"].trigger, "default:river_water_source")
 end
-
 
 -- Cache the union of all trigger nodes
 
@@ -37,7 +34,6 @@ for sound, def in pairs(allsounds) do
 	end
 end
 
-
 -- Update sound for player
 
 local function update_sound(player)
@@ -47,66 +43,55 @@ local function update_sound(player)
 	local areamin = vector.subtract(ppos, radius)
 	local areamax = vector.add(ppos, radius)
 
-	local pos = minetest.find_nodes_in_area(areamin, areamax, cache_triggers, true)
-	if next(pos) == nil then -- If table empty
-		return
-	end
+	local pos = core.find_nodes_in_area(areamin, areamax, cache_triggers, true)
+	if not next(pos) then return end -- If table empty
 	for sound, def in pairs(allsounds) do
-		-- Find average position
-		local posav = {0, 0, 0}
+		-- Calculate average position, count and gain in one pass
+		local sx, sy, sz = 0, 0, 0
 		local count = 0
+		local gain = def.base_volume
 		for _, name in ipairs(def.trigger) do
-			if pos[name] then
-				for _, p in ipairs(pos[name]) do
-					posav[1] = posav[1] + p.x
-					posav[2] = posav[2] + p.y
-					posav[3] = posav[3] + p.z
+			local nodes = pos[name]
+			if nodes then
+				local multiplier
+				if type(def.per_node) == "table" then
+					multiplier = def.per_node[name] or 0
+				else
+					multiplier = def.per_node
 				end
-				count = count + #pos[name]
+				for i = 1, #nodes do
+					local p = nodes[i]
+					sx = sx + p.x
+					sy = sy + p.y
+					sz = sz + p.z
+					count = count + 1
+					gain = gain + multiplier
+				end
 			end
 		end
 
 		if count > 0 then
-			posav = vector.new(posav[1] / count, posav[2] / count,
-				posav[3] / count)
-
-			-- Calculate gain
-			local gain = def.base_volume
-			if type(def.per_node) == 'table' then
-				for name, multiplier in pairs(def.per_node) do
-					if pos[name] then
-						gain = gain + #pos[name] * multiplier
-					end
-				end
-			else
-				gain = gain + count * def.per_node
-			end
+			local posav = {x = sx / count, y = sy / count, z = sz / count}
 			gain = math.min(gain, def.max_volume)
-
-			minetest.sound_play(sound, {
-				pos = posav,
-				to_player = player_name,
-				gain = gain,
-			}, true)
+			core.sound_play(sound, {
+					pos = posav, to_player = player_name, gain = gain}, true)
 		end
 	end
 end
 
-
 -- Update sound when player joins
 
-minetest.register_on_joinplayer(function(player)
+core.register_on_joinplayer(function(player)
 	update_sound(player)
 end)
-
 
 -- Cyclic sound update
 
 local function cyclic_update()
-	for _, player in pairs(minetest.get_connected_players()) do
+	for _, player in pairs(core.get_connected_players()) do
 		update_sound(player)
 	end
-	minetest.after(3.5, cyclic_update)
+	core.after(3.5, cyclic_update)
 end
 
-minetest.after(0, cyclic_update)
+core.after(0, cyclic_update)
