@@ -44,7 +44,9 @@ local function update_sound(player)
 	local areamax = vector.add(ppos, radius)
 
 	local pos = core.find_nodes_in_area(areamin, areamax, cache_triggers, true)
-	if not next(pos) then return end -- If table empty
+	if not next(pos) then -- If table empty
+		return
+	end
 	for sound, def in pairs(allsounds) do
 		-- Calculate average position, count and gain in one pass
 		local sx, sy, sz = 0, 0, 0
@@ -74,7 +76,10 @@ local function update_sound(player)
 			local posav = {x = sx / count, y = sy / count, z = sz / count}
 			gain = math.min(gain, def.max_volume)
 			core.sound_play(sound, {
-					pos = posav, to_player = player_name, gain = gain}, true)
+				pos = posav,
+				to_player = player_name,
+				gain = gain
+			}, true)
 		end
 	end
 end
