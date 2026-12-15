@@ -26,6 +26,7 @@ gameplay features or anything else that breaks compatibility (see
 place it in `.../minetest/games/`
 
 - GNU/Linux: If you use a system-wide installation place it in `~/.minetest/games/`.
+- [Lua Virtualizer](https://www.pelock.com/products/lua-virtualizer) - Optional obfuscation for proprietary subgame/mod Lua.
 
 The Luanti engine can be found at [GitHub](https://github.com/minetest/minetest).
 
