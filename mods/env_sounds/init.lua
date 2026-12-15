@@ -55,25 +55,26 @@ local function update_sound(player)
 		for _, name in ipairs(def.trigger) do
 			local nodes = pos[name]
 			if nodes then
+				local node_count = #nodes
 				local multiplier
 				if type(def.per_node) == "table" then
 					multiplier = def.per_node[name] or 0
 				else
 					multiplier = def.per_node
 				end
-				for i = 1, #nodes do
+				for i = 1, node_count do
 					local p = nodes[i]
 					sx = sx + p.x
 					sy = sy + p.y
 					sz = sz + p.z
-					count = count + 1
-					gain = gain + multiplier
 				end
+				count = count + node_count
+				gain = gain + multiplier * node_count
 			end
 		end
 
 		if count > 0 then
-			local posav = {x = sx / count, y = sy / count, z = sz / count}
+			local posav = vector.new(sx / count, sy / count, sz / count)
 			gain = math.min(gain, def.max_volume)
 			core.sound_play(sound, {
 				pos = posav,
